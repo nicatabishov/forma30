@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="0" fill="#0c0c10"/>
+<circle cx="256" cy="256" r="210" fill="none" stroke="#ff4f8b" stroke-width="10" opacity=".35"/>
+<g stroke="#ff4f8b" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<line x1="256" y1="290" x2="256" y2="170"/>
+<polyline points="256,180 190,110"/><polyline points="256,180 322,110"/>
+<polyline points="256,290 200,390"/><polyline points="256,290 312,390"/>
+</g>
+<circle cx="256" cy="125" r="28" fill="#ff4f8b"/>
+<text x="256" y="462" text-anchor="middle" font-family="Impact,Arial Black,sans-serif" font-size="64" fill="#f3f1ea" letter-spacing="4">FORMA 30</text>
+</svg>

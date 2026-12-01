@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8">
+<style>
+body{margin:0;background:#fff;font:11px sans-serif}
+.row{display:flex;align-items:center;border-bottom:1px solid #ddd}
+.row b{width:80px;padding-left:4px}
+.row div{width:150px;height:136px}
+svg{width:150px;height:136px}
+.fig-floor{stroke:#999;stroke-width:2}
+.fig-shadow{fill:#000;opacity:.12}
+.fig-near,.fig-near2{stroke:#e8552d}.fig-far{stroke:#f5a48c}.fig-head{fill:#e8552d}
+</style>
+<body>
+<script src="../fig.js"></script>
+<script src="../exercises.js"></script><script src="../i18n.js"></script><script src="../exercises2.js"></script>
+<script>
+const P=[0,.125,.25,.375,.5,.625,.75,.875];
+for(const [id,ex] of Object.entries(EXERCISES).slice(+(location.hash.slice(1)||0))){
+  const r=document.createElement('div');r.className='row';r.innerHTML='<b>'+id+'</b>';document.body.appendChild(r);
+  for(const p of P){const c=document.createElement('div');r.appendChild(c);const h=FIG.mount(c,ex,{phase:p});h.pause();}
+}
+</script>
