@@ -45,12 +45,20 @@ await ev(`document.querySelector('#skip').click()`); await sleep(1200); await sh
 await ev(`document.querySelector('#skip').click()`); await shot('7-rest');
 // fast-forward through the workout
 for (let k = 0; k < 200; k++) { const more = await ev(`(()=>{const b=document.querySelector('.player #skip, .player #done'); if(!b) return false; b.click(); return true;})()`); if (!more) break; }
-await shot('8-done');
+await shot('8-done'); await ev(`document.querySelector('[data-fb="0"]').click()`); await shot('8b-feedback');
 await ev(`document.querySelector('#home').click()`); await sleep(300);
 await ev(`(()=>{const s=JSON.parse(localStorage.getItem('forma30.v1')); s.wlog=[{d:'2026-11-10',kg:95},{d:'2026-11-17',kg:94.2},{d:'2026-11-24',kg:93.1}]; s.p.w=93.1; localStorage.setItem('forma30.v1',JSON.stringify(s)); location.hash='#me'; location.reload();})()`); await sleep(1500);
 await shot('9-profile', true);
 await ev(`location.hash='#lib'`); await shot('10-lib', true);
 await ev(`location.hash='#lib/donkeykick'`); await shot('11-detail');
 await ev(`location.hash=''`); await shot('12-home2', true);
+await ev(`document.querySelector('.wbtn.plus').click()`); await ev(`document.querySelector('.wbtn.plus').click()`); await ev(`document.querySelector('[data-h=sleep]').click()`);
+await ev(`location.hash='#goal'`); await sleep(300);
+await ev(`(()=>{const f=document.querySelector('#mf'); f.waist.value=101; f.hip.value=104; f.requestSubmit();})()`); await sleep(300);
+await shot('13-goal', true);
+await ev(`(()=>{const s=JSON.parse(localStorage.getItem('forma30.v1')); for(let d=1;d<=30;d++) s.ch.done[d]={date:'2026-11-'+String(d).padStart(2,'0'),kcal:120,sec:900}; localStorage.setItem('forma30.v1',JSON.stringify(s)); location.hash=''; location.reload();})()`); await sleep(1500);
+await shot('14-finished', true);
+await ev(`document.querySelector('#nextlvl').click()`); await shot('15-nextlvl', true);
+await ev(`document.querySelector('#go').click()`); await ev(`location.hash='#me'`); await shot('16-me', true);
 console.log('ERRORS:', errs.length ? errs : 'none');
 ws.close(); edge.kill(); srv.close(); process.exit(0);

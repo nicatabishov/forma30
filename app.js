@@ -153,8 +153,10 @@ function render() {
   setTheme();
   document.title = 'FORMA 30';
   if (!S.p) return viewSetup();
-  if (!S.ch) return viewResult();
+  ensureGoal();
   const r = location.hash.slice(1).split('/');
+  if (r[0] === 'goal') return viewGoal();
+  if (!S.ch) return viewResult();
   if (r[0] === 'lib') return viewLib(r[1]);
   if (r[0] === 'me') return viewMe();
   if (r[0] === 'day') return viewDay(+r[1]);
@@ -167,6 +169,7 @@ function shell(inner, tab) {
   <main class="page">${inner}</main>
   <nav class="tabs">
     <a href="#" class="${tab === 'home' ? 'on' : ''}"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>${t('home')}</a>
+    <a href="#goal" class="${tab === 'goal' ? 'on' : ''}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>${t('goalTab')}</a>
     <a href="#lib" class="${tab === 'lib' ? 'on' : ''}"><svg viewBox="0 0 24 24"><path d="M6 4v16M18 4v16M2 8v8M22 8v8M6 12h12"/></svg>${t('library')}</a>
     <a href="#me" class="${tab === 'me' ? 'on' : ''}"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>${t('profile')}</a>
   </nav>`;
@@ -237,7 +240,7 @@ function viewResult() {
   <main class="page">
     <section class="card">${bmiBlock(p.w, p.h)}<p class="muted small">${t('bmiNote')}</p></section>
     <section class="card track">
-      <div class="lbl">${t('program')}</div>
+      <div class="lbl">${t('program')}${S.nextLvl ? ' · ' + t('levelN', { n: S.nextLvl }) : ''}</div>
       <h2>${tr[0]}</h2><p>${tr[1]}</p>
       <div class="kv"><span>⏱ ~${est.min} ${t('min')}</span><span>🔥 ~${est.kcal} ${t('kcal')}</span>${pl.noJump ? `<span>🦶 ${t('noJump')}</span>` : ''}</div>
       ${(p.focus || []).length ? `<div class="chips static">${p.focus.map(a => `<span class="chip on"><span>${AREA_ICON[a]} ${t('areas.' + a)}</span></span>`).join('')}</div>` : ''}
@@ -249,7 +252,11 @@ function viewResult() {
     <button class="btn ghost" id="back">← ${t('edit')}</button>
   </main>`;
   mountFigs(app);
-  $('#go').onclick = () => { S.ch = { ...ch, start: today(), done: {} }; save(); location.hash = ''; render(); };
+  $('#go').onclick = () => {
+    const lvl = S.nextLvl || 1;
+    S.ch = { ...ch, mult: r1(Math.min(2.2, ch.mult * Math.pow(1.15, lvl - 1))), lvl, start: today(), done: {} };
+    delete S.nextLvl; save(); location.hash = ''; render(); checkAch();
+  };
   $('#back').onclick = () => { S.draft = S.p; delete S.p; save(); render(); };
 }
 
@@ -270,7 +277,7 @@ function wireWeigh(root = app) {
     if (!(kg >= 30 && kg <= 250)) return toast(t('invalid'));
     const d = today();
     S.wlog = S.wlog.filter(x => x.d !== d); S.wlog.push({ d, kg }); S.wlog.sort((a, b) => a.d < b.d ? -1 : 1);
-    S.p.w = kg; save(); toast(t('saved')); render();
+    S.p.w = kg; save(); toast(t('saved')); render(); checkAch();
   }));
 }
 
@@ -287,8 +294,9 @@ function viewHome() {
       <div class="bar30">${Array.from({ length: 30 }, (_, i) => `<i class="${ch.done[i + 1] ? 'ok' : ''} ${i + 1 === d && !finished ? 'cur' : ''}"></i>`).join('')}</div></div>
     <div class="dh-r"><div class="stat"><b>${streak()}</b><span>🔥 ${t('streak')}</span></div><div class="stat"><b>${Math.round(total.k)}</b><span>${t('totalKcal')}</span></div></div>
   </section>
+  ${goalMini()}
   ${weighDue() ? weighCard() : ''}
-  ${finished ? `<section class="card center"><h2>${t('chDone')}</h2><button class="btn big" id="newch">${t('newCh')}</button></section>` : `
+  ${finished ? `<section class="card center"><div class="medal">🏆</div><h2>${t('chDone')}</h2><p class="muted">${t('nextLevelD')}</p><button class="btn big" id="nextlvl">${t('nextLevel', { n: (ch.lvl || 1) + 1 })}</button></section>` : `
   <section class="card today ${todayDone ? 'dim' : ''}">
     <div class="lbl">${t('today')} · ${t('dayN', { n: d })}</div>
     <h2>${t('titles.' + plan.key)}</h2>
@@ -297,14 +305,22 @@ function viewHome() {
     <div class="strip">${items.map(it => `<div class="sitem"><div class="mini" data-fig="${it.id}"></div><span>${exName(it.id)}</span></div>`).join('')}</div>
     <a class="btn big" href="#day/${d}">${t('start')} →</a>
   </section>`}
+  ${habitsCard()}
+  <section class="card">${weekSummary()}</section>
   <section class="card">
-    <div class="lbl">${t('daysDone')}: ${nDone}/30</div>
+    <div class="lbl">${t('daysDone')}: ${nDone}/30${(ch.lvl || 1) > 1 ? ' · ' + t('levelN', { n: ch.lvl }) : ''}</div>
     <div class="cal">${Array.from({ length: 30 }, (_, i) => { const n = i + 1, k = dayKey(n); return `<a href="#day/${n}" class="c ${ch.done[n] ? 'ok' : ''} ${n === d && !finished ? 'cur' : ''} ${k === 'R' ? 'rest' : ''}"><b>${n}</b><span>${ch.done[n] ? '✓' : { A: '🦵', B: '💪', C: '🔥', R: '🌿' }[k]}</span></a>`; }).join('')}</div>
   </section>
   ${!weighDue() ? weighCard(true) : ''}
   <p class="muted center small">${t('reminder')}</p>`, 'home');
   wireWeigh();
-  const nb = $('#newch'); if (nb) nb.onclick = newChallenge;
+  wireHabits(viewHome);
+  const nb = $('#nextlvl'); if (nb) nb.onclick = nextLevel;
+}
+function goalMini() {
+  if (!S.goal) return '';
+  const gp = goalProgress(), keep = goalDir() === 'keep';
+  return `<a class="gmini" href="#goal"><div class="gmt"><span>🎯 ${t('goalMini', { g: S.goal.kg })}</span><b>${keep ? (gp.reached && goalBase() !== 'keep' ? '👑' : '🛡️ ' + t('keepMode')) : t('kgLeft', { x: gp.left })}</b></div><div class="gbar sm"><i style="width:${Math.round(gp.pct * 100)}%"></i></div><small>🍽 ${nutrition().target} ${t('kcal')} · 💧 ${nutrition().waterL} L · 👣 ${nutrition().steps.toLocaleString()}</small></a>`;
 }
 
 function viewDay(d) {
@@ -368,6 +384,7 @@ function viewMe() {
   ${weighCard()}
   <section class="card">${bmiBlock(curWeight(), S.p.h)}</section>
   <section class="card"><div class="lbl">${t('edit')}</div>${profileForm(S.p, t('save'))}</section>
+  ${settingsCard()}
   <section class="card"><button class="btn" id="newch">${t('newCh')}</button><button class="btn ghost danger" id="reset">${t('reset')}</button></section>
   <p class="disc">${t('disclaimer')}</p>`, 'me');
   wireWeigh();
@@ -379,9 +396,17 @@ function viewMe() {
     save(); toast(t('saved')); render();
   });
   $('#newch').onclick = newChallenge;
+  wireSettings();
   $('#reset').onclick = () => { if (confirm(t('resetQ'))) { const l = S.lang; S = { lang: l, wlog: [] }; save(); location.hash = ''; render(); } };
 }
-function newChallenge() { if (!confirm(t('newChQ'))) return; delete S.ch; save(); location.hash = ''; render(); }
+function archiveCh() {
+  if (!S.ch) return;
+  const log = Object.values(S.ch.done);
+  if (log.length) (S.hist = S.hist || []).push({ lvl: S.ch.lvl || 1, start: S.ch.start, log });
+  delete S.ch;
+}
+function newChallenge() { if (!confirm(t('newChQ'))) return; archiveCh(); save(); location.hash = ''; render(); }
+function nextLevel() { const n = (S.ch?.lvl || 1) + 1; archiveCh(); S.nextLvl = n; save(); location.hash = ''; render(); }
 
 // ---------- player ----------
 let AC;
@@ -422,6 +447,7 @@ function play(d) {
         <div class="pbtns"><button class="btn ghost" id="add">${t('add20')}</button><button class="btn" id="skip">${t('skip')} ⏭</button></div>
         <div class="upnext"><div class="lbl">${t('next')}</div><div class="unrow"><div class="mini" id="nf"></div><div><b>${exName(n.id)}</b><span>${amtText(n)}</span><small>${t(n.block)}${n.rounds > 1 ? ' · ' + t('round', { a: n.round, b: n.rounds }) : ''}</small></div></div></div></div>`;
       fig = figInto($('#nf', ov), n.id);
+      say((s.ready ? t('getReady') : t('rest')) + '. ' + t('next') + ': ' + exName(n.id) + ', ' + amtText(n));
       $('#add', ov).onclick = () => { left += 20; s.sec += 20; };
       $('#skip', ov).onclick = () => advance();
     } else {
@@ -437,6 +463,7 @@ function play(d) {
       const target = s.amt * (e.side ? 2 : 1);
       fig = figInto($('#stage', ov), s.id, { onCycle: c => { const pc = $('#pc', ov); if (pc) { pc.textContent = Math.min(c, target); if (c === target) { beep(1320, 0.2); buzz(80); $('#done', ov)?.classList.add('pulse'); } } } });
       s._t0 = performance.now();
+      say(exName(s.id));
       $('#pause', ov).onclick = () => { paused = !paused; paused ? fig.pause() : fig.resume(); $('#pause', ov).innerHTML = paused ? '▶ ' + t('resume') : '⏸ ' + t('pause'); };
       ($('#done', ov) || $('#skip', ov)).onclick = () => advance();
     }
@@ -471,9 +498,19 @@ function play(d) {
     ov.innerHTML = `<div class="pdone"><div class="confetti">${Array.from({ length: 40 }, (_, k) => `<i style="--x:${Math.random() * 100}%;--d:${(Math.random() * 1.5).toFixed(2)}s;--h:${Math.floor(Math.random() * 360)}"></i>`).join('')}</div>
       <div class="medal">🏅</div><h1>${all ? t('chDone') : t('dayDone', { n: d })}</h1><p>${t('great')}</p>
       <div class="kv big"><span>🔥 ${rec.kcal} ${t('kcal')}</span><span>⏱ ${Math.max(1, Math.round((Date.now() - startT) / 60000))} ${t('min')}</span><span>📅 ${streak()} ${t('streak')}</span></div>
+      ${wasDone ? '' : `<div class="fb"><div class="lbl">${t('fbQ')}</div><div class="fbb">${t('fb').map((x, k) => `<button class="btn ghost" data-fb="${k}">${x}</button>`).join('')}</div><p class="small" id="fbm"></p></div>`}
       ${weighDue() ? `<div class="card weigh due"><h3>${t('weighDue')}</h3><form class="wform"><input name="kg" type="number" inputmode="decimal" step="0.1" placeholder="${curWeight()}" required><span>kg</span><button class="btn">${t('record')}</button></form></div>` : ''}
       <button class="btn big" id="home">${t('backHome')}</button></div>`;
     wireWeigh(ov);
+    say(t('great'));
+    ov.querySelectorAll('[data-fb]').forEach(b => b.onclick = () => {
+      const k = +b.dataset.fb;
+      S.ch.mult = Math.round(100 * Math.max(0.4, Math.min(2.2, S.ch.mult * [1.08, 1, 0.92][k]))) / 100;
+      S.ch.done[d].fb = k; save();
+      ov.querySelectorAll('[data-fb]').forEach(x => { x.disabled = true; x.classList.toggle('sel', x === b); });
+      $('#fbm', ov).textContent = t(['fbEasy', 'fbOk', 'fbHard'][k]);
+    });
+    checkAch();
     ov.querySelector('.wform')?.addEventListener('submit', () => setTimeout(() => { ov.remove(); document.body.classList.remove('noscroll'); }, 0));
     $('#home', ov).onclick = () => { close(); location.hash = ''; render(); };
   }
