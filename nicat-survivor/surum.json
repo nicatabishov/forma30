@@ -1,10 +1,13 @@
 {
- "kod": 6,
- "ad": "1.5",
- "dosya": "NicatSurvivor-1.5.apk",
- "boy": 6751173,
- "sha256": "e9bae52c93a82a8c953d1760ae2f4744c7b9b3097c3f9321b223149361f7d673",
+ "kod": 7,
+ "ad": "2.0",
+ "dosya": "NicatSurvivor-2.0.apk",
+ "boy": 7695486,
+ "sha256": "7dfc9b8c1906f379bc5fe87d517a9e6eb2708f8c5141710cdb05c4c278f6fa79",
  "notlar": [
-  "Güncelleme penceresi açılış ekranının altında kalmıyor."
+  "Görüntü baştan yapıldı: gerçek taş, ahşap ve kumaş dokuları",
+  "Köyün etrafına sur ve kapı kurabilirsin",
+  "Müşteriler sıraya giriyor, mallar sırtında yükseliyor",
+  "Kamera sabit açılı: iki parmakla kaydır ve yakınlaştır"
  ]
 }
